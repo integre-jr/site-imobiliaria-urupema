@@ -1254,9 +1254,11 @@ h1, h2, h3, h4, h5,
 /* Bank partners */
 .banks {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 16px;
 }
+a.bank-logo { text-decoration: none; color: inherit; }
+a.bank-logo:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
 .bank-logo {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1270,15 +1272,12 @@ h1, h2, h3, h4, h5,
   transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
 }
 .bank-logo:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: transparent; }
+/* Logos oficiais (imagens/bancos/*.svg): área fixa, logo inteira sem distorcer */
 .bank-logo__mark {
-  width: 54px; height: 54px;
-  border-radius: 14px;
+  width: 100%; height: 56px;
   display: flex; align-items: center; justify-content: center;
-  color: #fff;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.4rem;
 }
+.bank-logo__mark img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
 .bank-logo__name { font-family: var(--font-display); font-weight: 600; font-size: .92rem; color: var(--ink); }
 .bank-logo__type { font-size: .74rem; color: var(--muted); }
 
