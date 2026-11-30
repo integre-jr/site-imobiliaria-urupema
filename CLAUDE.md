@@ -98,7 +98,8 @@ lib/                     ← db.js, http.js, html.js, validacao.js, auth.js (PBK
                            cripto.js (base64, AES-GCM com TOKEN_KEY), instagram/ (index = interface; mock.js | real.js por INSTAGRAM_MODO),
                            imoveis.js (vocabulários 6.1, validação, filtros, formato de saída), anuncios.js, pagina-imovel.js,
                            vrsync.js (feed + pendências), portais.js (token, candidatos), importar.js, instagram/legenda.js
-migrations/              ← 0001 esquema, 0002 seed, 0003 sessoes.dias, 0004 endereço em 2 chaves (endereco_1/_2), 0005 ig_container_id
+migrations/              ← 0001 esquema, 0002 seed, 0003 sessoes.dias, 0004 endereço em 2 chaves (endereco_1/_2), 0005 ig_container_id,
+                           0006 imoveis.detalhes (JSON: Áreas, cômodos, Outras informações, taxas; chaves em DETALHES de lib/imoveis.js)
 scripts/hash-senha.mjs   ← redefine a senha de um usuário direto no D1
 wrangler.toml  package.json  .env/.dev.vars (fora do Git)
 ```

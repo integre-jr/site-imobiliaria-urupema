@@ -5,6 +5,7 @@ import { abrirEditorAnuncio } from './anuncios.js';
 import { api, ErroApi, toast } from './api.js';
 import { abrirGaveta } from './gaveta.js';
 import { enviarFoto, prepararFoto } from './imagens.js';
+import { textoImportado } from './texto-importado.js';
 
 const dataHora = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -123,7 +124,8 @@ const EXIBIR = { All: 'completo', Street: 'rua', Neighborhood: 'bairro' };
 
 // Lê um <Listing> do VRSync → { dados (para POST /api/admin/imoveis), fotos: [url], avisos: [] }
 function lerListing(l, opcoes) {
-  const filho = (pai, nome) => (pai ? pai.getElementsByTagNameNS('*', nome)[0] || null : null);
+  // Só filhos diretos: o <ContactInfo> também tem um <Location>, com o endereço da imobiliária.
+  const filho = (pai, nome) => (pai ? [...pai.children].find((c) => c.localName === nome) || null : null);
   const txt = (pai, nome) => (filho(pai, nome)?.textContent || '').trim();
   const num = (pai, nome) => { const t = txt(pai, nome).replace(',', '.'); return t === '' || Number.isNaN(Number(t)) ? '' : Number(t); };
   const det = filho(l, 'Details');
@@ -147,15 +149,20 @@ function lerListing(l, opcoes) {
   const fotos = itens.map((i) => i.textContent.trim()).slice(0, opcoes.max_fotos);
   if (itens.length > opcoes.max_fotos) avisos.push(`só as ${opcoes.max_fotos} primeiras fotos`);
 
+  // <DadosUrupema>: JSON com campos que o VRSync não tem (tipo exato, detalhes, outras características).
+  // Vem no XML gerado a partir das páginas do site antigo; feeds comuns não têm e seguem como antes.
+  let extras = {};
+  try { extras = JSON.parse(txt(l, 'DadosUrupema') || '{}'); } catch { avisos.push('dados extras ilegíveis'); }
+
   const pub = txt(l, 'PublicationType');
   return {
     ref: txt(l, 'ListingID'),
     fotos,
     avisos,
-    dados: {
+    dados: { ...{
       finalidade, tipo,
-      titulo: txt(l, 'Title').slice(0, 120),
-      descricao: txt(det, 'Description').slice(0, 5000),
+      titulo: (textoImportado(txt(l, 'Title')) || `Imóvel ${txt(l, 'ListingID')} em ${txt(loc, 'City') || 'Urupema'}`).slice(0, 120),
+      descricao: textoImportado(txt(det, 'Description')).slice(0, 5000),
       preco_venda: finalidade !== 'aluguel' ? num(det, 'ListPrice') : '',
       preco_aluguel: finalidade !== 'venda' ? num(det, 'RentalPrice') : '',
       condominio: num(det, 'PropertyAdministrationFee'),
@@ -171,8 +178,23 @@ function lerListing(l, opcoes) {
       exibir_endereco: EXIBIR[loc?.getAttribute('displayAddress')] || 'bairro',
       no_site: true, no_grupo_olx: true,
       tipo_publicacao_olx: opcoes.publicacao_olx[pub] ? pub : 'STANDARD',
-    },
+    }, ...extras },
   };
+}
+
+// "Completar os já importados": só preenche o que está vazio no anúncio; não mexe em fotos,
+// textos, preço nem no que já foi editado. Devolve só os campos que mudam ({} = nada a fazer).
+const vazio = (v) => v === null || v === undefined || v === '';
+const COMPLETAVEIS = ['area_util', 'area_total', 'quartos', 'suites', 'banheiros', 'vagas', 'condominio', 'iptu_anual', 'cep', 'logradouro'];
+function complemento(atual, novo) {
+  const p = {};
+  for (const k of COMPLETAVEIS) if (vazio(atual[k]) && !vazio(novo[k])) p[k] = novo[k];
+  const cars = [...new Set([...(atual.caracteristicas || []), ...(novo.caracteristicas || [])])];
+  if (cars.length !== (atual.caracteristicas || []).length) p.caracteristicas = cars;
+  const ja = Object.fromEntries(Object.entries(atual.detalhes || {}).filter(([, v]) => !vazio(v) && !(Array.isArray(v) && !v.length)));
+  const det = { ...(novo.detalhes || {}), ...ja };
+  if (JSON.stringify(det) !== JSON.stringify(atual.detalhes || {})) p.detalhes = det;
+  return p;
 }
 
 async function importarFoto(imovelId, url) {
@@ -202,12 +224,16 @@ function secaoImportar(recarregar) {
     previa.replaceChildren(el('p', 'hint', 'Buscando o XML…'));
     let opcoes;
     let doc;
+    let jaImportados;
+    let idsImportados;
     try {
       const [r, o] = await Promise.all([
         api('/api/admin/importar/buscar?url=' + encodeURIComponent(form.elements.url.value.trim()), { semToast: true }),
-        api('/api/imoveis/opcoes'),
+        api('/api/imoveis/opcoes?v=2'),
       ]);
       opcoes = o;
+      jaImportados = new Set(r.importados || []);
+      idsImportados = r.importados_ids || {};
       doc = new DOMParser().parseFromString(r.xml, 'application/xml');
       if (doc.getElementsByTagName('parsererror').length) throw new ErroApi('O arquivo não é um XML válido.');
     } catch (err) {
@@ -222,24 +248,28 @@ function secaoImportar(recarregar) {
       previa.firstChild.hidden = false;
       return;
     }
-    mostrarPrevia(listings);
+    mostrarPrevia(listings, jaImportados, idsImportados);
   });
 
-  function mostrarPrevia(listings) {
-    const totalFotos = listings.reduce((s, l) => s + l.fotos.length, 0);
-    const topo = el('p', '', `${listings.length} anúncios encontrados, com ${totalFotos} fotos. Escolha quais importar:`);
+  function mostrarPrevia(listings, jaImportados, idsImportados) {
+    const novos = listings.filter((l) => !jaImportados.has(l.ref));
+    const totalFotos = novos.reduce((s, l) => s + l.fotos.length, 0);
+    const topo = el('p', '', `${listings.length} anúncios no link: ${novos.length} novos, com ${totalFotos} fotos, e ${listings.length - novos.length} já importados. Escolha quais importar:`);
     const lista = el('ul', 'adm-lista importar-lista');
     listings.forEach((l, i) => {
       const li = el('li', 'adm-item');
       const lbl = el('label', 'check');
       const c = el('input');
       c.type = 'checkbox';
-      c.checked = true;
+      const ja = jaImportados.has(l.ref);
+      c.checked = !ja;
+      c.disabled = ja;
       c.value = String(i);
       const preco = l.dados.preco_venda || l.dados.preco_aluguel;
       const texto = el('span');
       texto.append(el('strong', '', `${l.ref || 'sem código'} · ${l.dados.titulo || 'sem título'}`),
-        el('small', '', `${preco ? 'R$ ' + Number(preco).toLocaleString('pt-BR') : 'sem preço'} · ${l.fotos.length} fotos${l.avisos.length ? ' · ' + l.avisos.join('; ') : ''}`));
+        el('small', '', [ja ? 'Já importado' : '', preco ? 'R$ ' + Number(preco).toLocaleString('pt-BR') : 'sem preço',
+          [l.dados.bairro, l.dados.cidade].filter(Boolean).join(', ') || 'sem endereço', `${l.fotos.length} fotos`, ...l.avisos].filter(Boolean).join(' · ')));
       lbl.append(c, texto);
       li.append(lbl);
       lista.append(li);
@@ -249,9 +279,33 @@ function secaoImportar(recarregar) {
     situacao.setAttribute('aria-label', 'Situação dos anúncios importados');
     const status = el('p', 'hint');
     status.setAttribute('aria-live', 'polite');
+    const jaNoLink = listings.filter((l) => jaImportados.has(l.ref));
+    const completar = el('label', 'check');
+    const cCompletar = el('input');
+    cCompletar.type = 'checkbox';
+    cCompletar.checked = jaNoLink.length > 0;
+    completar.append(cCompletar, ` Completar os ${jaNoLink.length} já importados com o que falta (só preenche campos vazios; não mexe em fotos, textos nem preço)`);
+    completar.hidden = !jaNoLink.length;
+
+    async function completarJaImportados(falhas) {
+      let n = 0;
+      for (const [k, l] of jaNoLink.entries()) {
+        status.textContent = `Completando ${k + 1} de ${jaNoLink.length}: ${l.ref}…`;
+        try {
+          const id = idsImportados[l.ref];
+          const atual = await api(`/api/admin/imoveis/${id}`, { semToast: true });
+          const p = complemento(atual, l.dados);
+          if (!Object.keys(p).length) continue;
+          await api(`/api/admin/imoveis/${id}`, { metodo: 'PUT', semToast: true, dados: p });
+          n += 1;
+        } catch (err) { falhas.push(`${l.ref} (completar): ${err.message}`); }
+      }
+      return n;
+    }
+
     const importar = botao('Importar selecionados', async () => {
       const escolhidos = [...lista.querySelectorAll('input:checked')].map((c) => listings[Number(c.value)]);
-      if (!escolhidos.length) return;
+      if (!escolhidos.length && !cCompletar.checked) return;
       const fotos = escolhidos.reduce((s, l) => s + l.fotos.length, 0);
       if (fotos > 450 && !confirm(`São ${fotos} fotos. O plano grátis grava até ~500 fotos por dia; o que passar disso falha e pode ser repetido amanhã. Continuar?`)) return;
       importar.disabled = true;
@@ -274,11 +328,14 @@ function secaoImportar(recarregar) {
         }
         for (const [j, url] of l.fotos.entries()) {
           status.textContent = `Importando ${k + 1} de ${escolhidos.length}: ${l.ref}, foto ${j + 1} de ${l.fotos.length}…`;
-          try { await importarFoto(novo.id, url); } catch (err) { falhas.push(`${l.ref}, foto ${j + 1}: ${err.message}`); }
+          try {
+            await importarFoto(novo.id, url).catch(() => importarFoto(novo.id, url));   // uma segunda tentativa
+          } catch (err) { falhas.push(`${l.ref}, foto ${j + 1}: ${err.message}`); }
         }
         ok += 1;
       }
-      status.textContent = `${ok} de ${escolhidos.length} anúncios importados.`;
+      const completados = cCompletar.checked ? await completarJaImportados(falhas) : 0;
+      status.textContent = `${ok} de ${escolhidos.length} anúncios importados.${cCompletar.checked ? ` ${completados} já importados completados.` : ''}`;
       if (falhas.length) {
         const ul = el('ul', 'portais-pendencias');
         falhas.slice(0, 30).forEach((f) => ul.append(el('li', '', f)));
@@ -287,11 +344,11 @@ function secaoImportar(recarregar) {
       toast(`${ok} anúncios importados.`);
       window.Urupema?.recarregarImoveis?.();
       importar.disabled = false;
-      if (ok) recarregar({ manterImportacao: true });
+      if (ok || completados) recarregar({ manterImportacao: true });
     }, 'btn--primary');
     const acoes = el('div', 'adm-form__acoes');
     acoes.append(situacao, importar);
-    previa.replaceChildren(topo, lista, acoes, status);
+    previa.replaceChildren(topo, lista, completar, acoes, status);
   }
   return box;
 }

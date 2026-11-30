@@ -3,7 +3,7 @@
 import { carregarImovel, COLUNAS, listarFotos } from '../../../../lib/anuncios.js';
 import { agora, todos, um } from '../../../../lib/db.js';
 import { erro, json, lerJson } from '../../../../lib/http.js';
-import { validarImovel } from '../../../../lib/imoveis.js';
+import { lerDetalhes, validarImovel } from '../../../../lib/imoveis.js';
 import { pendencias } from '../../../../lib/vrsync.js';
 
 async function completo(env, im) {
@@ -14,7 +14,7 @@ async function completo(env, im) {
   const portais = im.origem === 'seed'
     ? ['Anúncio de demonstração: nunca vai para os portais.']
     : pendencias(im, fotos.length);
-  return { ...im, caracteristicas, destaque: !!im.destaque, no_site: !!im.no_site, no_grupo_olx: !!im.no_grupo_olx, fotos, pendencias_portais: portais };
+  return { ...im, caracteristicas, detalhes: lerDetalhes(im.detalhes), destaque: !!im.destaque, no_site: !!im.no_site, no_grupo_olx: !!im.no_grupo_olx, fotos, pendencias_portais: portais };
 }
 
 export async function onRequestGet({ env, params }) {

@@ -7,7 +7,8 @@ import { enviarFoto, prepararFoto } from './imagens.js';
 import { abrirPostInstagram } from './postar.js';
 
 let opcoes = null;
-const carregarOpcoes = async () => (opcoes ??= await api('/api/imoveis/opcoes'));
+// ?v= muda quando o formato das opções muda (o navegador guarda a resposta por 1 h).
+const carregarOpcoes = async () => (opcoes ??= await api('/api/imoveis/opcoes?v=2'));
 
 const milhar = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const reais = (n) => 'R$ ' + milhar(n);
@@ -187,6 +188,7 @@ const HTML_FORM = `
     <div class="form-field"><label for="a-cond">Condomínio por mês (R$)</label><input class="input" id="a-cond" name="condominio" inputmode="numeric" placeholder="Se houver"></div>
     <div class="form-field"><label for="a-iptu">IPTU por ano (R$)</label><input class="input" id="a-iptu" name="iptu_anual" inputmode="numeric" placeholder="Se souber"></div>
   </div>
+  <div class="grid-fields" data-detalhes="valores"></div>
 </fieldset>
 
 <fieldset class="adm-grupo">
@@ -221,20 +223,32 @@ const HTML_FORM = `
 </fieldset>
 
 <fieldset class="adm-grupo">
-  <legend>Medidas e cômodos</legend>
+  <legend>Áreas e cômodos</legend>
   <div class="grid-fields grid-fields--3">
-    <div class="form-field"><label for="a-au">Área útil (m²)</label><input class="input" id="a-au" name="area_util" inputmode="decimal"></div>
+    <div class="form-field"><label for="a-au">Área construída (m²)</label><input class="input" id="a-au" name="area_util" inputmode="decimal"></div>
     <div class="form-field"><label for="a-at">Área do terreno (m²)</label><input class="input" id="a-at" name="area_total" inputmode="decimal"></div>
     <div class="form-field"><label for="a-q">Quartos</label><input class="input" id="a-q" name="quartos" type="number" min="0" max="99"></div>
     <div class="form-field"><label for="a-s">Suítes</label><input class="input" id="a-s" name="suites" type="number" min="0" max="99"></div>
     <div class="form-field"><label for="a-b">Banheiros</label><input class="input" id="a-b" name="banheiros" type="number" min="0" max="99"></div>
     <div class="form-field"><label for="a-v">Vagas</label><input class="input" id="a-v" name="vagas" type="number" min="0" max="99"></div>
   </div>
+  <div class="grid-fields grid-fields--3" data-detalhes="areas"></div>
+  <div class="grid-fields grid-fields--3" data-detalhes="comodos"></div>
 </fieldset>
 
 <fieldset class="adm-grupo">
   <legend>Características</legend>
   <div class="anuncio-caracteristicas" data-caracteristicas></div>
+  <div class="form-field">
+    <label for="det-outras_caracteristicas">Outras características</label>
+    <textarea class="textarea" id="det-outras_caracteristicas" data-det="outras_caracteristicas" rows="2" placeholder="Ex.: Cercado, Forro de madeira, Rua asfaltada"></textarea>
+    <span class="hint">Separe por vírgula. Aparecem no site junto das marcadas acima (os portais só recebem as marcadas).</span>
+  </div>
+</fieldset>
+
+<fieldset class="adm-grupo">
+  <legend>Outras informações</legend>
+  <div class="grid-fields grid-fields--3" data-detalhes="outras"></div>
 </fieldset>
 
 <fieldset class="adm-grupo">
@@ -313,6 +327,29 @@ export async function abrirEditorAnuncio(idOuRef = null, { voltarParaLista = fal
     lbl.append(c, ' ' + v);
     cars.append(lbl);
   }
+  // Detalhes (Áreas, cômodos, Outras informações, taxas): campos montados a partir de DETALHES (lib/imoveis.js).
+  for (const [k, d] of Object.entries(opcoes.detalhes || {})) {
+    const caixa = form.querySelector(`[data-detalhes="${d.grupo}"]`);
+    if (!caixa) continue;
+    const campo = el('div', 'form-field');
+    const lbl = el('label', '', d.tipo === 'area' ? `${d.rotulo} (m²)` : d.tipo === 'metros' ? `${d.rotulo} (m)` : d.rotulo);
+    lbl.htmlFor = 'det-' + k;
+    let entrada;
+    if (d.tipo === 'opcoes' || d.tipo === 'simnao') {
+      entrada = el('select', 'select');
+      entrada.append(new Option('—', ''), ...(d.tipo === 'simnao' ? [new Option('Sim', 'sim'), new Option('Não', 'nao')] : d.opcoes.map((o) => new Option(o))));
+    } else {
+      entrada = el('input', 'input');
+      if (d.tipo !== 'texto') entrada.inputMode = d.tipo === 'numero' || d.tipo === 'dinheiro' ? 'numeric' : 'decimal';
+      if (d.tipo === 'texto') entrada.maxLength = 200;
+      if (d.dica) entrada.placeholder = d.dica;
+    }
+    entrada.id = 'det-' + k;
+    entrada.dataset.det = k;
+    campo.append(lbl, entrada);
+    if (k === 'proximidades' || k === 'taxas_descricao') campo.classList.add('col-span-full');
+    caixa.append(campo);
+  }
 
   function preencher(d) {
     const v = d || { finalidade: 'venda', tipo: 'casa', status: 'rascunho', cidade: 'Urupema', uf: 'SC', exibir_endereco: 'bairro', no_site: true, no_grupo_olx: true, destaque: false, tipo_publicacao_olx: 'STANDARD', caracteristicas: [] };
@@ -326,6 +363,11 @@ export async function abrirEditorAnuncio(idOuRef = null, { voltarParaLista = fal
     f.postar_instagram.checked = false;
     mostrarPortais();
     form.querySelectorAll('input[name=caracteristicas]').forEach((c) => { c.checked = (v.caracteristicas || []).includes(c.value); });
+    const det = v.detalhes || {};
+    form.querySelectorAll('[data-det]').forEach((c) => {
+      const x = det[c.dataset.det];
+      c.value = Array.isArray(x) ? x.join(', ') : x === undefined || x === null ? '' : opcoes.detalhes[c.dataset.det]?.tipo === 'dinheiro' ? fmtDinheiro(x) : String(x).replace('.', ',');
+    });
     atualizarVisibilidade();
     contar();
     atualizarRodape();
@@ -339,6 +381,7 @@ export async function abrirEditorAnuncio(idOuRef = null, { voltarParaLista = fal
     }
     d.finalidade = form.querySelector('input[name=finalidade]:checked')?.value;
     d.caracteristicas = [...form.querySelectorAll('input[name=caracteristicas]:checked')].map((c) => c.value);
+    d.detalhes = Object.fromEntries([...form.querySelectorAll('[data-det]')].map((c) => [c.dataset.det, c.value.trim()]).filter(([, x]) => x !== ''));
     return d;
   }
 

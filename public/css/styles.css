@@ -1660,6 +1660,10 @@ a.bank-logo:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px;
 .imovel-caracteristicas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 18px; }
 .imovel-caracteristicas li { display: flex; align-items: center; gap: 8px; }
 .imovel-caracteristicas svg { width: 18px; height: 18px; color: var(--moss); flex-shrink: 0; }
+.imovel-dados { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
+.imovel-dados > div { padding: 14px 18px; box-shadow: inset -1px -1px 0 var(--line); }
+.imovel-dados dt { font-size: .86rem; color: var(--muted); }
+.imovel-dados dd { margin: 2px 0 0; font-weight: 600; color: var(--ink); }
 .imovel-endereco { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 14px; }
 .imovel-endereco svg { width: 18px; height: 18px; color: var(--moss); flex-shrink: 0; margin-top: 4px; }
 .imovel-contato { display: flex; flex-direction: column; gap: 18px; align-self: start; }
