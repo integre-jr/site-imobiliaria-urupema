@@ -30,8 +30,9 @@
   /* ---------- Card ---------- */
   function precoCard(im) {
     if (im.finalidade === 'aluguel') return im.preco_aluguel ? `${reais(im.preco_aluguel)} <span class="per">/mês</span>` : 'Consulte';
-    if (im.finalidade === 'venda_aluguel' && im.preco_aluguel) return `${reais(im.preco_venda)} <span class="per">ou ${reais(im.preco_aluguel)}/mês</span>`;
-    return im.preco_venda ? reais(im.preco_venda) : 'Consulte';
+    if (im.finalidade === 'venda_aluguel' && im.preco_venda && im.preco_aluguel) return `${reais(im.preco_venda)} <span class="per">ou ${reais(im.preco_aluguel)}/mês</span>`;
+    if (im.preco_venda) return reais(im.preco_venda);
+    return im.preco_aluguel ? `${reais(im.preco_aluguel)} <span class="per">/mês</span>` : 'Consulte';
   }
 
   function specsCard(im) {

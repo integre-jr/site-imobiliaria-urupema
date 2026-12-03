@@ -32,7 +32,7 @@ function precoResumo(im) {
   const p = [];
   if (im.finalidade !== 'aluguel' && im.preco_venda) p.push(reais(im.preco_venda));
   if (im.finalidade !== 'venda' && im.preco_aluguel) p.push(reais(im.preco_aluguel) + '/mês');
-  return p.join(' ou ') || 'sem preço';
+  return p.join(' ou ') || 'Consulte';
 }
 
 // Depois de qualquer mudança: atualiza os cards da página e, na página do próprio imóvel, recarrega.
@@ -183,8 +183,8 @@ const HTML_FORM = `
 <fieldset class="adm-grupo">
   <legend>Valores</legend>
   <div class="grid-fields">
-    <div class="form-field" data-so="venda"><label for="a-pv">Preço de venda (R$)</label><input class="input" id="a-pv" name="preco_venda" inputmode="numeric" placeholder="Ex.: 850.000"></div>
-    <div class="form-field" data-so="aluguel"><label for="a-pa">Aluguel por mês (R$)</label><input class="input" id="a-pa" name="preco_aluguel" inputmode="numeric" placeholder="Ex.: 2.800"></div>
+    <div class="form-field" data-so="venda"><label for="a-pv">Preço de venda (R$)</label><input class="input" id="a-pv" name="preco_venda" inputmode="numeric" placeholder="Em branco, o site mostra “Consulte”"></div>
+    <div class="form-field" data-so="aluguel"><label for="a-pa">Aluguel por mês (R$)</label><input class="input" id="a-pa" name="preco_aluguel" inputmode="numeric" placeholder="Em branco, o site mostra “Consulte”"></div>
     <div class="form-field"><label for="a-cond">Condomínio por mês (R$)</label><input class="input" id="a-cond" name="condominio" inputmode="numeric" placeholder="Se houver"></div>
     <div class="form-field"><label for="a-iptu">IPTU por ano (R$)</label><input class="input" id="a-iptu" name="iptu_anual" inputmode="numeric" placeholder="Se souber"></div>
   </div>
