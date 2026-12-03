@@ -91,11 +91,20 @@ body.admin [hidden], html[data-admin] [hidden] { display: none !important; }
   transition: background .2s var(--ease);
 }
 .barra-edicao__botao:hover, .barra-edicao__botao:focus-visible { background: rgba(255,255,255,.12); }
-.barra-edicao__botao svg { width: 18px; height: 18px; }
+.barra-edicao__botao svg { width: 18px; height: 18px; flex: none; }   /* sem "flex: none" o ícone vira um risco em telas de ~1280 px */
 .barra-edicao__botao .rotulo-curto { display: none; }
-@media (max-width: 1200px) and (min-width: 861px) { .barra-edicao__quem { display: none; } }
+/* Telas médias (notebook): 9 botões só cabem sem o nome de quem está logado e com menos folga */
+@media (max-width: 1500px) and (min-width: 1021px) {
+  .barra-edicao__quem { display: none; }
+  .barra-edicao__botao { padding: 10px 9px; gap: 6px; }
+}
+@media (max-width: 1220px) and (min-width: 1021px) {
+  .barra-edicao__botao { padding: 10px 7px; font-size: .84rem; }
+  .barra-edicao__botao .rotulo-longo { display: none; }
+  .barra-edicao__botao .rotulo-curto { display: inline; }
+}
 
-@media (max-width: 860px) {
+@media (max-width: 1020px) {
   /* Celular: só o selo em cima e os botões em ícones com legenda pequena */
   .barra-edicao { flex-direction: column; align-items: stretch; gap: 6px; padding-top: 8px; }
   .barra-edicao__status { justify-content: space-between; }
@@ -264,7 +273,7 @@ body.admin [hidden], html[data-admin] [hidden] { display: none !important; }
   gap: 8px;
   width: min(440px, calc(100vw - 24px));
 }
-@media (max-width: 860px) { html[data-admin] .toasts { bottom: calc(var(--barra-h, 118px) + 14px + env(safe-area-inset-bottom)); } }
+@media (max-width: 1020px) { html[data-admin] .toasts { bottom: calc(var(--barra-h, 118px) + 14px + env(safe-area-inset-bottom)); } }
 body.admin--auth .toasts { bottom: 24px; }
 .toast {
   padding: 13px 16px;
@@ -570,4 +579,4 @@ html[data-admin] :is(.footer__social, .social-row) { gap: 20px; }
 .alertas__item--erro { border-left-color: var(--danger); background: var(--danger-soft); }
 .alertas__acao { font-weight: 600; color: var(--forest); text-decoration: underline; font-size: .86rem; }
 html.gaveta-aberta .alertas { display: none; }
-@media (max-width: 860px) { .alertas { right: 12px; left: 12px; width: auto; max-height: 40vh; } }
+@media (max-width: 1020px) { .alertas { right: 12px; left: 12px; width: auto; max-height: 40vh; } }
