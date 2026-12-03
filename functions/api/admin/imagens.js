@@ -5,6 +5,7 @@ import { soAdmin } from '../../../lib/auth.js';
 import { CAMPOS, esquecerConfig, lerConfig, paraEditor, RE_IMAGEM_SITE } from '../../../lib/config.js';
 import { agora } from '../../../lib/db.js';
 import { erro, json } from '../../../lib/http.js';
+import { ehJpeg } from '../../../lib/validacao.js';
 
 const MAX = 2 * 1024 * 1024;
 
@@ -26,7 +27,7 @@ export async function onRequestPost({ request, env, data }) {
     return erro('Foto inválida ou grande demais. Envie JPG ou PNG.');
   }
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
-  if (!(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) return erro('Foto inválida. Envie JPG ou PNG.');
+  if (!ehJpeg(bytes)) return erro('Foto inválida. Envie JPG ou PNG.');
 
   const anterior = (await lerConfig(env))[chave];
   const valor = `/fotos/site/${crypto.randomUUID()}.jpg`;

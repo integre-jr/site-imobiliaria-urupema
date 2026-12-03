@@ -5,12 +5,12 @@
 import { lerConfig } from '../../../lib/config.js';
 import { um } from '../../../lib/db.js';
 import { json } from '../../../lib/http.js';
+import { LIMITE_KV } from '../../../lib/imoveis.js';
 import { carregarApp, lerConexao } from '../../../lib/instagram/index.js';
 import { candidatos, FEED_GRUPO_OLX } from '../../../lib/portais.js';
 import { avisosGerais } from '../../../lib/vrsync.js';
 
 // Limites do plano grátis (spec, seção 3)
-const LIMITE_KV = 1024 ** 3;            // ~1 GB de fotos no KV
 const LIMITE_D1 = 500 * 1024 ** 2;      // 500 MB por banco
 const DIA = 86400000;
 

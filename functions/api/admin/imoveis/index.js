@@ -2,9 +2,7 @@
 import { COLUNAS } from '../../../../lib/anuncios.js';
 import { agora, proximo, todos, um } from '../../../../lib/db.js';
 import { erro, json, lerJson } from '../../../../lib/http.js';
-import { fotoUrls, normalizarRef, SQL_CAPA, STATUS, validarImovel } from '../../../../lib/imoveis.js';
-
-const LIMITE_KV = 1_000_000_000;   // 1 GB do plano grátis (spec 3)
+import { fotoUrls, LIMITE_KV, normalizarRef, SQL_CAPA, STATUS, validarImovel } from '../../../../lib/imoveis.js';
 
 export async function onRequestGet({ request, env }) {
   const q = new URL(request.url).searchParams;

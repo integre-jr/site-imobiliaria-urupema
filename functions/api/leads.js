@@ -4,10 +4,9 @@
 // tempo mínimo na página ("t" = milissegundos desde que a página abriu) e 10 envios por IP por hora.
 import { agora, um } from '../../lib/db.js';
 import { erro, ipDe, json, lerJson } from '../../lib/http.js';
+import { ehJpeg } from '../../lib/validacao.js';
 import { lerConfig } from '../../lib/config.js';
 import { MAX_BYTES_FOTO_LEAD, MAX_FOTOS_LEAD, MAX_LEADS_POR_HORA, ORIGENS, TEMPO_MINIMO_MS, validarLead } from '../../lib/leads.js';
-
-const ehJpeg = (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 
 async function lerCorpo(request) {
   const tipo = request.headers.get('Content-Type') || '';
@@ -28,6 +27,12 @@ async function avisar(env, lead, id) {
 
 export async function onRequestPost({ request, env, waitUntil }) {
   if (request.headers.get('X-Urupema') !== '1') return erro('Requisição inválida.', 403);
+
+  const ip = ipDe(request);
+  const umaHora = new Date(Date.now() - 3600000).toISOString();
+  const { n } = await um(env.DB, 'SELECT count(*) AS n FROM leads WHERE ip = ? AND criado_em > ?', ip, umaHora);
+  if (n >= MAX_LEADS_POR_HORA) return erro('Muitos envios seguidos. Tente de novo mais tarde ou chame no WhatsApp.', 429);
+
   const { corpo, fotos } = await lerCorpo(request);
 
   // Robô: preencheu o campo escondido. Responde "ok" para ele não tentar de novo, mas não grava.
@@ -46,11 +51,6 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (b.length > MAX_BYTES_FOTO_LEAD || !ehJpeg(b)) return erro('Fotos em JPG de até 2 MB cada.', 400, 'fotos');
     binarios.push(b);
   }
-
-  const ip = ipDe(request);
-  const umaHora = new Date(Date.now() - 3600000).toISOString();
-  const { n } = await um(env.DB, 'SELECT count(*) AS n FROM leads WHERE ip = ? AND criado_em > ?', ip, umaHora);
-  if (n >= MAX_LEADS_POR_HORA) return erro('Muitos envios seguidos. Tente de novo mais tarde ou chame no WhatsApp.', 429);
 
   const quando = agora();
   const r = await env.DB.prepare(

@@ -3,9 +3,7 @@
 // demonstração, direto para o callback). O endereço de retorno usa o domínio atual do site.
 import { soAdmin } from '../../../../lib/auth.js';
 import { aleatorio } from '../../../../lib/cripto.js';
-import { conectarUrl } from '../../../../lib/instagram/index.js';
-
-const COOKIE_STATE = '__Host-urupema_ig_state';
+import { conectarUrl, COOKIE_STATE } from '../../../../lib/instagram/index.js';
 
 export function onRequestGet({ request, data }) {
   const negado = soAdmin(data.usuario);

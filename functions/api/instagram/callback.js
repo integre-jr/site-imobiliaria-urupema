@@ -2,9 +2,7 @@
 // a gaveta Instagram mostra o endereço exato). Exige sessão de admin e o mesmo state do cookie criado em
 // /api/admin/instagram/conectar. Sempre termina num redirecionamento para o painel, com ?instagram=conectado|cancelado|erro.
 import { lerSessao, textosIguais } from '../../../lib/auth.js';
-import { carregarApp, conectar } from '../../../lib/instagram/index.js';
-
-const COOKIE_STATE = '__Host-urupema_ig_state';
+import { carregarApp, conectar, COOKIE_STATE } from '../../../lib/instagram/index.js';
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);

@@ -4,6 +4,7 @@ import { agora, um } from '../../../../../lib/db.js';
 import { erro, json } from '../../../../../lib/http.js';
 import { fotoUrls, MAX_FOTOS } from '../../../../../lib/imoveis.js';
 import { carregarImovel } from '../../../../../lib/anuncios.js';
+import { ehJpeg } from '../../../../../lib/validacao.js';
 
 const MAX_G = 1.5 * 1024 * 1024;
 const MAX_P = 300 * 1024;
@@ -11,7 +12,7 @@ const MAX_P = 300 * 1024;
 async function jpeg(arquivo, max) {
   if (!arquivo || typeof arquivo.arrayBuffer !== 'function' || arquivo.size > max || arquivo.size < 100) return null;
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
-  return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff ? bytes : null;   // assinatura do JPEG
+  return ehJpeg(bytes) ? bytes : null;
 }
 
 export async function onRequestPost({ request, env, params }) {

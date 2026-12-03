@@ -12,8 +12,15 @@ export async function onRequestGet({ request, data }) {
   if (!url) return erro('Endereço de foto inválido.');
   try {
     const { bytes, tipo } = await baixar(url, 15 * 1024 * 1024);
-    if (tipo && !tipo.startsWith('image/') && !tipo.includes('octet-stream')) return erro('O endereço não é uma foto.');
-    return new Response(bytes, { headers: { 'Content-Type': tipo.startsWith('image/') ? tipo : 'image/jpeg', 'Cache-Control': 'no-store' } });
+    // SVG e afins carregam script: um link malicioso aberto pelo admin rodaria no domínio do painel.
+    const seguro = /^image\/(jpeg|png|webp|gif)\b/i.exec(tipo)?.[0].toLowerCase();
+    if (tipo && !seguro && !tipo.includes('octet-stream')) return erro('O endereço não é uma foto.');
+    return new Response(bytes, {
+      headers: {
+        'Content-Type': seguro || 'image/jpeg', 'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox",
+      },
+    });
   } catch (e) {
     return erro(e.message);
   }
