@@ -37,6 +37,8 @@ export async function onRequestGet({ request, env, data }) {
       preco_aluguel: im.finalidade !== 'venda' ? im.preco_aluguel : null,
       area: im.area_util || im.area_total || null,
       local: [im.bairro, `${im.cidade}/${im.uf}`].filter(Boolean).join(' · '),
+      // Fotos trazidas do site antigo têm a marca d'água dele na borda direita: o post corta essa faixa.
+      cortar_marca: im.origem === 'importado',
     },
     anterior,
     modo: data.igApp.modo,

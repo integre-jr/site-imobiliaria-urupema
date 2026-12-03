@@ -39,12 +39,16 @@ async function abrirImagem(url) {
 }
 
 // Desenha a foto cobrindo o quadro inteiro (corta as bordas, mantém o centro).
-function cobrir(ctx, bmp) {
-  const escala = Math.max(W / bmp.width, H / bmp.height);
-  const w = bmp.width * escala;
-  const h = bmp.height * escala;
+// cortarMarca: ignora os 12% da direita, onde o site antigo carimbou a marca d'água
+// (um quadrado de 10% da largura, colado na borda, no meio da altura).
+function cobrir(ctx, bmp, cortarMarca) {
+  const sw = cortarMarca ? bmp.width * 0.88 : bmp.width;
+  const sh = bmp.height;
+  const escala = Math.max(W / sw, H / sh);
+  const w = sw * escala;
+  const h = sh * escala;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(bmp, (W - w) / 2, (H - h) / 2, w, h);
+  ctx.drawImage(bmp, 0, 0, sw, sh, (W - w) / 2, (H - h) / 2, w, h);
 }
 
 async function paraJpeg(canvas) {
@@ -63,11 +67,11 @@ const novoCanvas = () => {
 };
 
 // Foto do carrossel → JPEG 1080×1350, cobrindo o quadro.
-async function gerar45(url) {
+async function gerar45(url, cortarMarca) {
   const bmp = await abrirImagem(url);
   try {
     const [canvas, ctx] = novoCanvas();
-    cobrir(ctx, bmp);
+    cobrir(ctx, bmp, cortarMarca);
     return await paraJpeg(canvas);
   } finally {
     bmp.close?.();
@@ -142,7 +146,7 @@ async function gerarCapa(url, capa, ref, comPreco) {
   const [bmp, marca] = await Promise.all([abrirImagem(url), carregarLogo()]);
   try {
     const [canvas, ctx] = novoCanvas();
-    cobrir(ctx, bmp);
+    cobrir(ctx, bmp, capa.cortar_marca);
 
     // Sombra suave no alto (a marca aparece em qualquer foto) e o painel verde embaixo.
     let g = ctx.createLinearGradient(0, 0, 0, 260);
@@ -469,7 +473,7 @@ export async function abrirPostInstagram(idOuRef) {
         const blobs = [];
         for (const [i, f] of fotos.entries()) {
           progresso.textContent = i ? `Preparando a foto ${i + 1} de ${fotos.length}…` : 'Preparando a capa…';
-          blobs.push(i ? await gerar45(f.g) : await gerarCapa(f.g, pv.capa, pv.imovel.ref, comPreco()));
+          blobs.push(i ? await gerar45(f.g, pv.capa.cortar_marca) : await gerarCapa(f.g, pv.capa, pv.imovel.ref, comPreco()));
         }
         progresso.textContent = 'Enviando as fotos…';
         cache = { chave, ids: await enviarMidias(blobs) };
