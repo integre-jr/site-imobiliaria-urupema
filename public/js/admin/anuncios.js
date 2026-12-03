@@ -99,10 +99,10 @@ export async function abrirAnuncios() {
 
     const acoes = el('div', 'adm-item__acoes');
     acoes.append(botao('Editar', () => abrirEditorAnuncio(im.id, { voltarParaLista: true }), 'btn--primary'));
-    if (im.status === 'rascunho' || im.status === 'arquivado') {
+    if (im.status === 'rascunho') {
       acoes.append(botao('Publicar', () => acaoRapida(im, { status: 'ativo', no_site: true }, 'Publicado. Já aparece no site.')));
-    } else if (im.status === 'ativo') {
-      acoes.append(botao('Tirar do site', () => acaoRapida(im, { status: 'rascunho' }, 'Anúncio voltou para rascunho e saiu do site.')));
+    } else if (im.status === 'arquivado') {
+      acoes.append(botao('Reativar', () => acaoRapida(im, { status: 'ativo', no_site: true }, 'Anúncio reativado. Já aparece no site de novo.')));
     }
     acoes.append(botao(im.destaque ? 'Tirar destaque' : '★ Destacar', () =>
       acaoRapida(im, { destaque: !im.destaque }, im.destaque ? 'Saiu da página inicial.' : 'Vai aparecer na página inicial.')));
@@ -125,8 +125,10 @@ export async function abrirAnuncios() {
         } catch { /* o api() já avisou */ }
       }, 'btn--perigo'));
     } else {
-      acoes.append(botao('Arquivar', () => {
-        if (confirm(`Arquivar ${im.ref}? Ele sai do site e dos portais, mas fica guardado aqui.`)) acaoRapida(im, { status: 'arquivado' }, 'Anúncio arquivado.');
+      acoes.append(botao('Pausar', () => {
+        if (confirm(`Pausar ${im.ref}? Ele sai do site e dos portais, mas fica guardado aqui com tudo (fotos e textos). Para voltar, clique em "Reativar".`)) {
+          acaoRapida(im, { status: 'arquivado' }, 'Anúncio pausado. Para voltar, clique em "Reativar".');
+        }
       }, 'btn--ghost'));
     }
     li.append(capa, info, acoes);

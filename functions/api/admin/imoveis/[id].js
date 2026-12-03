@@ -1,5 +1,5 @@
 // Um anúncio no painel. :id aceita o número interno ou a referência ("UR-1024").
-// GET: tudo + fotos. PUT: atualização parcial (só os campos enviados mudam). DELETE: só rascunho/arquivado.
+// GET: tudo + fotos. PUT: atualização parcial (só os campos enviados mudam). DELETE: só rascunho/pausado (arquivado).
 import { carregarImovel, COLUNAS, listarFotos } from '../../../../lib/anuncios.js';
 import { agora, todos, um } from '../../../../lib/db.js';
 import { erro, json, lerJson } from '../../../../lib/http.js';
@@ -39,7 +39,7 @@ export async function onRequestDelete({ env, params }) {
   const im = await carregarImovel(env, params.id);
   if (!im) return erro('Anúncio não encontrado.', 404);
   if (!['rascunho', 'arquivado'].includes(im.status)) {
-    return erro('Só dá para excluir rascunhos e anúncios arquivados. Arquive primeiro.', 409);
+    return erro('Só dá para excluir rascunhos e anúncios pausados. Pause primeiro.', 409);
   }
   const fotos = await todos(env.DB, 'SELECT kv_chave FROM fotos WHERE imovel_id = ? AND kv_chave IS NOT NULL', im.id);
   await Promise.all(fotos.flatMap((f) => [env.FOTOS.delete(`${f.kv_chave}/g.jpg`), env.FOTOS.delete(`${f.kv_chave}/p.jpg`)]));

@@ -1665,6 +1665,9 @@ a.bank-logo:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px;
 .imovel-contato__card { display: flex; flex-direction: column; gap: 12px; padding: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-md); }
 .imovel-contato__card > strong { font-family: var(--font-display); font-size: 1.25rem; color: var(--forest); }
 .imovel-contato__card > p { color: var(--muted); font-size: .94rem; }
+.imovel-duvidas { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.imovel-duvidas > span { font-size: .86rem; font-weight: 600; color: var(--ink-soft); }
+.imovel-duvidas .chip { font-size: .84rem; text-decoration: none; }
 .imovel-contato__ref { text-align: center; font-size: .86rem; color: var(--muted); }
 [data-fav-ref].is-active { border-color: var(--danger); color: var(--danger); }
 [data-fav-ref].is-active svg { fill: currentColor; }

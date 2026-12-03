@@ -71,7 +71,7 @@ function passoAPasso() {
     'Entre no Canal Pro (canalpro.grupozap.com) com o login da imobiliária.',
     'No menu, abra a área de integração (Configurações > Integração ou "Integração XML"; o nome muda às vezes) e escolha integrar por XML/feed.',
     'Cole o link acima, no formato VRSync, e salve. Se já houver um link do fornecedor antigo, troque pelo nosso (antes, importe os anúncios dele aqui embaixo).',
-    'Pronto: o Canal Pro lê o link sozinho de tempos em tempos e publica na OLX, no ZAP e no Viva Real. Anúncio novo, alterado ou arquivado aqui é atualizado na próxima leitura.',
+    'Pronto: o Canal Pro lê o link sozinho de tempos em tempos e publica na OLX, no ZAP e no Viva Real. Anúncio novo, alterado ou pausado aqui é atualizado na próxima leitura.',
     'Erros de cada anúncio aparecem no Relatório de Integração do Canal Pro. O tipo de destaque (Padrão, Destaque…) precisa caber no plano contratado.',
   ].forEach((t) => ol.append(el('li', '', t)));
   box.append(ol, el('p', 'hint', 'Outro portal pede "XML no padrão ZAP/Viva Real (VRSync)"? Pode usar este mesmo link.'));
