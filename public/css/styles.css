@@ -212,6 +212,8 @@ h1, h2, h3, h4, h5,
   line-height: 1;
 }
 .btn svg { width: 19px; height: 19px; }
+/* padrão da Integre: botão com texto não leva seta */
+.btn svg:has(use[href="#i-arrow-right"]), .btn svg:has(use[href="#i-arrow-left"]) { display: none; }
 .btn:hover { transform: translateY(-2px); }
 .btn:active { transform: translateY(0); }
 
@@ -1704,4 +1706,8 @@ a.bank-logo:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px;
   .brand__icon { height: 28px; }
   .brand__name { font-size: .98rem; }
   .brand__tag { font-size: .52rem; }
+  /* em 320 px o menu passava 14 px da tela */
+  .brand { gap: 6px; }
+  .header-actions { gap: 0; }
+  .icon-btn, .hamburger { width: 40px; }
 }
